@@ -19,7 +19,7 @@ RUN apt-get update && apt-get install -y \
 COPY uv.lock pyproject.toml README.md /app/
 
 # Install the application dependencies
-RUN uv sync --frozen --no-cache
+RUN uv sync --no-cache
 
 # Copy application code
 COPY src/ /app/
