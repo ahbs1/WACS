@@ -1,17 +1,18 @@
 services:
   postgres:
     image: pgvector/pgvector:pg16
-    ports:
-      - "5432:5432"
+    # AKSES PUBLIK KE DATABASE DITUTUP (Lebih aman untuk server)
+    # ports:
+    #   - "5432:5432"
     environment:
-      POSTGRES_USER: wacs
-      POSTGRES_PASSWORD: wacs
-      POSTGRES_DB: wacs
+      POSTGRES_USER: ${POSTGRES_USER:-wacs_admin}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-WacsSecureS3cr3t2026!}
+      POSTGRES_DB: ${POSTGRES_DB:-wacs_db}
     volumes:
       - ./pgdata:/var/lib/postgresql/data
     restart: unless-stopped
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U wacs"]
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-wacs_admin}"]
       interval: 5s
       timeout: 5s
       retries: 5
@@ -25,7 +26,7 @@ services:
     env_file:
       - .env
     environment:
-      - DATABASE_URL=postgresql://wacs:wacs@postgres:5432/wacs
+      - DATABASE_URL=postgresql://${POSTGRES_USER:-wacs_admin}:${POSTGRES_PASSWORD:-WacsSecureS3cr3t2026!}@postgres:5432/${POSTGRES_DB:-wacs_db}
     restart: unless-stopped
     volumes:
       - ./data:/app/data
