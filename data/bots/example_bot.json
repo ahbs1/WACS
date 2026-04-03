@@ -1,0 +1,30 @@
+{
+  "bot_id": "example_bot",
+  "name": "CS Example",
+  "phone_label": "+628xxxxxxxxxx",
+
+  "llm_provider": "gemini",
+  "llm_model": "gemini-2.0-flash",
+  "llm_api_key_env": "GEMINI_API_KEY",
+  "llm_temperature": 0.7,
+
+  "llm_auth_type": "api_key",
+  "llm_base_url": "",
+  "llm_organization": "",
+
+  "system_prompt": "Kamu adalah customer service yang ramah dan profesional. Jawab pertanyaan pelanggan dengan sopan dan informatif berdasarkan pengetahuan yang dimiliki.",
+
+  "knowledge_top_k": 5,
+  "enable_memory": true,
+  "enable_vision": true,
+
+  "enable_tools": true,
+  "tools_webhook_url": "https://api.yourdomain.com/wacs/tools",
+  "api_key_webhook": "secret-token-123",
+
+  "enable_handoff": true,
+  "handoff_trigger": "#agent",
+  "return_trigger": "#bot",
+  "handoff_forward_to": "",
+  "auto_handoff_keywords": ["komplain", "refund", "marah", "kecewa"]
+}

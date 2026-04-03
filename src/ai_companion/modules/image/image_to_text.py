@@ -1,99 +1,75 @@
 import base64
 import logging
 import os
-from typing import Optional, Union
+from typing import Union
 
-from ai_companion.core.exceptions import ImageToTextError
-from ai_companion.settings import settings
-from groq import Groq
+from langchain_core.messages import HumanMessage
+
+from ai_companion.core.bot_config import BotConfig, LLMProvider
+
+logger = logging.getLogger(__name__)
 
 
 class ImageToText:
-    """A class to handle image-to-text conversion using Groq's vision capabilities."""
+    """Image/video understanding using ChatGPT or Gemini multimodal vision.
 
-    REQUIRED_ENV_VARS = ["GROQ_API_KEY"]
+    Uses the same LLM provider configured for the bot, so no extra API keys needed.
+    """
 
-    def __init__(self):
-        """Initialize the ImageToText class and validate environment variables."""
-        self._validate_env_vars()
-        self._client: Optional[Groq] = None
-        self.logger = logging.getLogger(__name__)
-
-    def _validate_env_vars(self) -> None:
-        """Validate that all required environment variables are set."""
-        missing_vars = [var for var in self.REQUIRED_ENV_VARS if not os.getenv(var)]
-        if missing_vars:
-            raise ValueError(f"Missing required environment variables: {', '.join(missing_vars)}")
-
-    @property
-    def client(self) -> Groq:
-        """Get or create Groq client instance using singleton pattern."""
-        if self._client is None:
-            self._client = Groq(api_key=settings.GROQ_API_KEY)
-        return self._client
-
-    async def analyze_image(self, image_data: Union[str, bytes], prompt: str = "") -> str:
-        """Analyze an image using Groq's vision capabilities.
+    async def analyze_image(
+        self,
+        image_data: Union[str, bytes],
+        prompt: str = "",
+        bot_config: BotConfig = None,
+    ) -> str:
+        """Analyze an image using the bot's LLM multimodal vision.
 
         Args:
-            image_data: Either a file path (str) or binary image data (bytes)
-            prompt: Optional prompt to guide the image analysis
+            image_data: File path (str) or binary image data (bytes).
+            prompt: Prompt to guide the analysis.
+            bot_config: Bot configuration for LLM selection.
 
         Returns:
-            str: Description or analysis of the image
-
-        Raises:
-            ValueError: If the image data is empty or invalid
-            ImageToTextError: If the image analysis fails
+            Text description/analysis of the image.
         """
-        try:
-            # Handle file path
-            if isinstance(image_data, str):
-                if not os.path.exists(image_data):
-                    raise ValueError(f"Image file not found: {image_data}")
-                with open(image_data, "rb") as f:
-                    image_bytes = f.read()
-            else:
-                image_bytes = image_data
+        # Handle file path
+        if isinstance(image_data, str):
+            if not os.path.exists(image_data):
+                raise ValueError(f"Image file not found: {image_data}")
+            with open(image_data, "rb") as f:
+                image_bytes = f.read()
+        else:
+            image_bytes = image_data
 
-            if not image_bytes:
-                raise ValueError("Image data cannot be empty")
+        if not image_bytes:
+            raise ValueError("Image data cannot be empty")
 
-            # Convert image to base64
-            base64_image = base64.b64encode(image_bytes).decode("utf-8")
+        if not prompt:
+            prompt = "Jelaskan apa yang kamu lihat di gambar ini secara detail."
 
-            # Default prompt if none provided
-            if not prompt:
-                prompt = "Please describe what you see in this image in detail."
+        base64_image = base64.b64encode(image_bytes).decode("utf-8")
 
-            # Create the messages for the vision API
-            messages = [
+        # Use the bot's configured LLM for vision
+        from ai_companion.graph.utils.helpers import get_chat_model
+
+        model = get_chat_model(bot_config, temperature=0.3)
+
+        # Create multimodal message (works with both ChatGPT and Gemini)
+        message = HumanMessage(
+            content=[
+                {"type": "text", "text": prompt},
                 {
-                    "role": "user",
-                    "content": [
-                        {"type": "text", "text": prompt},
-                        {
-                            "type": "image_url",
-                            "image_url": {"url": f"data:image/jpeg;base64,{base64_image}"},
-                        },
-                    ],
-                }
+                    "type": "image_url",
+                    "image_url": {"url": f"data:image/jpeg;base64,{base64_image}"},
+                },
             ]
+        )
 
-            # Make the API call
-            response = self.client.chat.completions.create(
-                model=settings.ITT_MODEL_NAME,
-                messages=messages,
-                max_tokens=1000,
-            )
-
-            if not response.choices:
-                raise ImageToTextError("No response received from the vision model")
-
-            description = response.choices[0].message.content
-            self.logger.info(f"Generated image description: {description}")
-
+        try:
+            response = await model.ainvoke([message])
+            description = response.content
+            logger.info(f"Image analyzed: {description[:100]}...")
             return description
-
         except Exception as e:
-            raise ImageToTextError(f"Failed to analyze image: {str(e)}") from e
+            logger.error(f"Failed to analyze image: {e}")
+            raise RuntimeError(f"Image analysis failed: {str(e)}") from e

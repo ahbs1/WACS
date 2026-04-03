@@ -4,36 +4,38 @@ FROM ghcr.io/astral-sh/uv:python3.12-bookworm-slim
 # Install the project into `/app`
 WORKDIR /app
 
-# Set environment variables (e.g., set Python to run in unbuffered mode)
+# Set environment variables
 ENV PYTHONUNBUFFERED 1
 
-# Install system dependencies for building libraries
+# Install system dependencies
+# golang is required by neonize (whatsmeow Go bindings)
 RUN apt-get update && apt-get install -y \
     build-essential \
     g++ \
+    golang \
     && rm -rf /var/lib/apt/lists/*
 
-# Copy the dependency management files (lock file and pyproject.toml) first
+# Copy the dependency management files first
 COPY uv.lock pyproject.toml README.md /app/
 
 # Install the application dependencies
 RUN uv sync --frozen --no-cache
 
-# Copy your application code into the container
+# Copy application code
 COPY src/ /app/
 
-# Set the virtual environment environment variables
+# Set the virtual environment
 ENV VIRTUAL_ENV=/app/.venv \
     PATH="/app/.venv/bin:$PATH"
 
-# Install the package in editable mode
+# Install the package
 RUN uv pip install -e .
 
-# Define volumes
+# Define volumes for session persistence and bot configs
 VOLUME ["/app/data"]
 
 # Expose the port
 EXPOSE 8080
 
-# Run the FastAPI app using uvicorn
+# Run WACS
 CMD ["/app/.venv/bin/fastapi", "run", "ai_companion/interfaces/whatsapp/webhook_endpoint.py", "--port", "8080", "--host", "0.0.0.0"]

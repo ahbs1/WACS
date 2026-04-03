@@ -1,0 +1,26 @@
+{
+  "bot_id": "example_bot_openai_oauth",
+  "name": "CS OpenAI (OAuth)",
+  "phone_label": "+628xxxxxxxxxx",
+
+  "llm_provider": "chatgpt",
+  "llm_model": "gpt-4o-mini",
+  "llm_api_key_env": "OPENAI_OAUTH_TOKEN",
+  "llm_temperature": 0.7,
+
+  "llm_auth_type": "oauth",
+  "llm_base_url": "",
+  "llm_organization": "",
+
+  "system_prompt": "Kamu adalah customer service yang ramah dan profesional. Jawab pertanyaan pelanggan dengan sopan dan informatif.",
+
+  "knowledge_top_k": 5,
+  "enable_memory": true,
+  "enable_vision": true,
+
+  "enable_handoff": true,
+  "handoff_trigger": "#agent",
+  "return_trigger": "#bot",
+  "handoff_forward_to": "",
+  "auto_handoff_keywords": ["komplain", "refund", "marah", "kecewa"]
+}
